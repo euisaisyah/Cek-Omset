@@ -57,12 +57,12 @@ td.red{color:var(--red);font-weight:600}
 </head>
 <body>
 <div class="wrap">
-<nav class="tabs" aria-label="Pilih tool"><a href="#jurnal" id="t-jurnal">Jurnal CS → Fit</a><a href="#rekon" id="t-rekon">Rekonsiliasi Omset</a></nav>
+<nav class="tabs" aria-label="Pilih tool"><a href="#jurnal" id="t-jurnal">Jurnal CS → Fit</a><a href="#rekon" id="t-rekon">Rekonsiliasi Omset</a><a href="#breakdown" id="t-breakdown">Sales Breakdown</a></nav>
 
 <section id="sec-jurnal">
 <header>
 <h1>Jurnal CS Penjualan → Fit</h1>
-<p class="sub">Upload satu atau beberapa file tarikan <b>Account sheet</b> CS penjualan (mis. akun 411001 kain, benang, sparepart). Semua sheet dibaca. Otomatis: ambil hanya baris faktur penjualan (<b>Type DF</b>), buang Begin / Total Movement / Balance / baris inflow &amp; pemakaian, tambah kolom <b>Kategori</b>, <b>Nomor Akun</b>, <b>No Invoice</b> = RIGHT(Document, 9) untuk dokumen RE, <b>No Kontra Bon</b> (SA/INV/...) dan <b>No SJ</b> (LS ...). Penjualan aset tetap (akun 12xxxx / 840001) ditandai <b>AKTIVA</b> tidak ikut omset. Baris akun penjualan yang tidak wajar (dokumen GS, posisi debit, atau dokumen selain RE) ditandai <b>CEK</b>: kemungkinan retur penjualan yang salah jurnal. Bisa juga upload JU CS yang sudah ada kolom Nomor Akun / GOLONGAN. Sheet yang isinya salinan sheet lain otomatis dilewati.</p>
+<p class="sub">Upload satu atau beberapa file tarikan <b>Account sheet</b> CS penjualan (mis. akun 411001 kain, benang, sparepart). Semua sheet dibaca. Otomatis: ambil hanya baris faktur penjualan (<b>Type DF</b>), buang Begin / Total Movement / Balance / baris inflow &amp; pemakaian, akun retur 421xxx &amp; potongan 422xxx diambil semua tipe (DF, DZ, B), tambah kolom <b>Kategori</b>, <b>Nomor Akun</b>, <b>No Invoice</b> = RIGHT(Document, 9) untuk dokumen RE, <b>No Kontra Bon</b> (SA/INV/...) dan <b>No SJ</b> (LS ...). Penjualan aset tetap (akun 12xxxx / 840001) ditandai <b>AKTIVA</b> tidak ikut omset. Baris akun penjualan yang tidak wajar (dokumen GS, posisi debit, atau dokumen selain RE) ditandai <b>CEK</b>: kemungkinan retur penjualan yang salah jurnal. Bisa juga upload JU CS yang sudah ada kolom Nomor Akun / GOLONGAN. Sheet yang isinya salinan sheet lain otomatis dilewati.</p>
 </header>
 <div id="drop" class="dropz" tabindex="0" role="button"><b>Klik atau drop file jurnal CS (.xlsx / .xls)</b><span>File diproses di browser, tidak di-upload ke mana pun.</span></div>
 <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
@@ -100,6 +100,21 @@ td.red{color:var(--red);font-weight:600}
 <div class="stats" id="r-stats"></div>
 <div id="r-out"></div>
 </section>
+<section id="sec-breakdown" hidden>
+<header>
+<h1>Sales Breakdown</h1>
+<p class="sub">Memakai nominal <b>jurnal CS</b> (yang dipakai di tab Rekonsiliasi, atau hasil tab 1 kalau di sana kosong). <b>Kategori 1</b> dari nomor akun: 411001 Kain Grey, 411004 Kain Matang, 411007 / 411018 Lainnya, 411008 / 411011 / 411013 / 411016 Benang. Akun selain 4xxxxx (mis. persediaan sparepart) tidak masuk. <b>Kategori 2</b>: PENJUALAN - AFILIASI kalau nama customer mengandung salah satu nama afiliasi di bawah (PT. / tanpa PT, huruf besar kecil, akhiran seperti "- Anlok" tetap terbaca), selain itu PENJUALAN. Baris CEK JURNAL (debit / GS di akun penjualan) dimasukkan ke <b>Retur Penjualan</b>, kecuali dokumen yang sama sudah ada di akun retur: baris di akun penjualan dikeluarkan (salah jurnal yang sudah dipindah) dan dihitung sekali di akun retur.</p>
+</header>
+<div class="ups">
+  <div><div class="upl">Daftar afiliasi <span class="mute">(satu nama per baris)</span></div><textarea id="b-afil" rows="5" style="width:100%;font:15px Archivo;padding:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)"></textarea></div>
+  <div><div class="upl">Retur &amp; potongan penjualan <span class="mute">(opsional, menyusul)</span></div><div id="br-drop" class="dropz sm" tabindex="0" role="button"><b>Drop jurnal CS retur / potongan</b><span>Akun 421xxx = retur, 422xxx = potongan / biaya penjualan</span></div><div id="b-list" class="mini"></div></div>
+</div>
+<input type="file" id="br-file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
+<div class="row"><button class="go" id="b-dl" disabled>Download sales breakdown (.xlsx)</button></div>
+<div id="b-msg" class="msg"></div>
+<div class="stats" id="b-stats"></div>
+<div id="b-out"></div>
+</section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -134,7 +149,9 @@ function katDari(...txt){for(const t of txt){const u=U(t);for(const [k,v] of KAT
 const normNama=s=>U(s).replace(/\b(PT|CV|UD|TBK)\b\.?/g,' ').replace(/[^A-Z0-9]/g,'');
 const samaNama=(a,b)=>{a=normNama(a);b=normNama(b);return !a||!b||a===b||a.includes(b)||b.includes(a);};
 // baris akun penjualan yang tidak wajar: dokumen GS, atau debit / dokumen selain RE di akun 4xxxxx
-const cekJurnal=(ak,doc,deb)=>/^GS\s/i.test(S(doc))||(/^4/.test(S(ak))&&(deb>0||!/^RE\s/i.test(S(doc))));
+// akun retur (421xxx) & potongan / biaya penjualan (422xxx): semua tipe dokumen diambil
+const akRP=ak=>/^421/.test(S(ak))?'RETUR':/^422/.test(S(ak))?'POTONGAN':'';
+const cekJurnal=(ak,doc,deb)=>!akRP(ak)&&(/^GS\s/i.test(S(doc))||(/^4/.test(S(ak))&&(deb>0||!/^RE\s/i.test(S(doc)))));
 const keyInv=doc=>{const m=/^RE\s*(\d{9})\b/i.exec(S(doc));return m?m[1]:'';};
 const keyKB=(...t)=>{for(const x of t){const m=/SA\/INV\/[A-Z0-9\/]+/i.exec(S(x));if(m)return m[0].toUpperCase();}return '';};
 const keySJ=(...t)=>{for(const x of t){const m=/\bLS\s*(\d{9})/i.exec(S(x));if(m)return m[1];}return '';};
@@ -142,13 +159,13 @@ const fmtTgl=v=>{if(typeof v==='number'&&G.XLSX){const d=G.XLSX.SSF.parse_date_c
 
 // ---------- 1. Jurnal CS penjualan -> fit ----------
 // kolom hasil fit:
-const CS_HEAD=['Kategori','Nomor Akun','Book no','Date','Type','Document','No Invoice','No Kontra Bon','No SJ','Text','Account no','Name','Debit','Credit','Nilai (Kredit - Debit)','Pakai','Sumber'];
+const CS_HEAD=['Kategori','Nomor Akun','Book no','Date','Type','Document','No Invoice','No Kontra Bon','No SJ','Text','Account no','Name','Debit','Credit','Nilai (Kredit - Debit)','Pakai','Sumber','Nama Akun'];
 // Pakai: OMSET (dihitung di rekon) | AKTIVA (penjualan aset tetap, dipisah)
 function parseCS(aoa,sheet,file){
   // format hasil fit (sheet "used" dari tab 1) langsung dipakai
   {const hi=aoa.findIndex(r=>r&&S(r[0]).toLowerCase()==='kategori'&&S(r[1]).toLowerCase()==='nomor akun'&&S(r[2]).toLowerCase()==='book no');
-   if(hi>=0){const o=[];for(const r of aoa.slice(hi+1)){if(!r||!S(r[5])&&!S(r[11]))continue;const x=[];for(let i=0;i<17;i++)x.push(r[i]===undefined?null:r[i]);
-     x[0]=U(x[0])||'LAINNYA';x[1]=x[1]==null?null:S(x[1]);x[6]=S(x[6]);x[7]=S(x[7]);x[8]=S(x[8]);x[11]=S(x[11]);x[12]=num(x[12]);x[13]=num(x[13]);x[14]=x[13]-x[12];x[15]=U(x[15])||'OMSET';x[16]=S(x[16])||sheet;o.push(x);}
+   if(hi>=0){const o=[];for(const r of aoa.slice(hi+1)){if(!r||!S(r[5])&&!S(r[11]))continue;const x=[];for(let i=0;i<18;i++)x.push(r[i]===undefined?null:r[i]);x[17]=S(x[17]);
+     x[0]=U(x[0])||'LAINNYA';x[1]=x[1]==null?null:S(x[1]);x[6]=S(x[6]);x[7]=S(x[7]);x[8]=S(x[8]);x[11]=S(x[11]);x[12]=num(x[12]);x[13]=num(x[13]);x[14]=x[13]-x[12];{const ak=S(x[1]),st=U(x[15]);x[15]=akRP(ak)||(st==='AKTIVA'||/^12/.test(ak)||ak==='840001'?'AKTIVA':cekJurnal(ak,x[5],x[12])?'CEK':'OMSET');if(akRP(ak))x[0]=akRP(ak);}x[16]=S(x[16])||sheet;o.push(x);}
      return {rows:o,buang:0,ada:true,fit:true};}}
   // format JU CS buatan sendiri: header bernama (Nomor Akun, GOLONGAN, Nama Akun, Book no, Date, Type, Document, ... Debit, Credit)
   {const hi=aoa.findIndex(r=>{const l=(r||[]).map(x=>S(x).toLowerCase());return l.includes('nomor akun')&&l.includes('book no')&&l.includes('document')&&l.includes('credit');});
@@ -157,11 +174,11 @@ function parseCS(aoa,sheet,file){
      const o=[];let buang=0;
      for(const r0 of aoa.slice(hi+1)){const r=r0||[];const g=k=>ix[k]>=0?r[ix[k]]:null;
        if(!isBook(g('book')))continue;
-       if(U(g('type'))!=='DF'){buang++;continue;}
-       const ak=S(g('ak')).replace(/\.0+$/,'');const doc=S(g('doc')),text=g('text');const deb=num(g('deb')),cre=num(g('cre'));
-       const kat=AKUN_KAT[ak]||katDari(g('gol'),g('nm'))||katSheet||katDari(file)||'LAINNYA';
-       const pakai=/^12/.test(ak)||ak==='840001'?'AKTIVA':cekJurnal(ak,doc,deb)?'CEK':'OMSET';
-       o.push([kat,ak||null,Math.round(num(g('book'))),fmtTgl(g('date')),'DF',doc,keyInv(doc),keyKB(doc,text),keySJ(text,doc),text==null?'':text,g('acc'),S(g('name')),deb,cre,cre-deb,pakai,sheet]);}
+       const ak=S(g('ak')).replace(/\.0+$/,'');
+       if(U(g('type'))!=='DF'&&!akRP(ak)){buang++;continue;}const doc=S(g('doc')),text=g('text');const deb=num(g('deb')),cre=num(g('cre'));
+       const kat=akRP(ak)||AKUN_KAT[ak]||katDari(g('gol'),g('nm'))||katSheet||katDari(file)||'LAINNYA';
+       const pakai=akRP(ak)||(/^12/.test(ak)||ak==='840001'?'AKTIVA':cekJurnal(ak,doc,deb)?'CEK':'OMSET');
+       o.push([kat,ak||null,Math.round(num(g('book'))),fmtTgl(g('date')),U(g('type')),doc,keyInv(doc),keyKB(doc,text),keySJ(text,doc),text==null?'':text,g('acc'),S(g('name')),deb,cre,cre-deb,pakai,sheet,S(g('nm'))]);}
      return {rows:o,buang,ada:true};}}
   const out=[];let lay=null,off=0,akun=null,akunNm='',buang=0;
   const katSheet=katDari(sheet);
@@ -185,14 +202,15 @@ function parseCS(aoa,sheet,file){
       const ac=S(x[8]).replace(/\.0+$/,'');
       o={akun:/^\d{6}$/.test(ac)?ac:null,book:x[0],date:x[3],type:x[5],doc:x[7],text:x[6],acc:x[8],name:x[9],deb:num(x[10]),cre:num(x[11]),katAkun:'',jurnal:true};}
     if(!o)continue;
-    if(U(o.type)!=='DF'){buang++;continue;}            // hanya faktur penjualan (DF)
     const ak=S(o.akun);
+    if(U(o.type)!=='DF'&&!akRP(ak)){buang++;continue;}            // hanya faktur penjualan (DF), kecuali akun retur / potongan
     let pakai='OMSET';
-    if(/^12/.test(ak)||ak==='840001')pakai='AKTIVA';
+    if(akRP(ak))pakai=akRP(ak);
+    else if(/^12/.test(ak)||ak==='840001')pakai='AKTIVA';
     else if(cekJurnal(ak,o.doc,o.deb))pakai='CEK';
     else if(o.jurnal){buang++;continue;}               // baris jurnal lain (piutang, PPN) tidak dipakai
-    const kat=katSheet||AKUN_KAT[S(o.akun)]||katDari(o.katAkun,akunNm)||katDari(file)||'LAINNYA';
-    out.push([kat,o.akun,isBook(o.book)?Math.round(num(o.book)):null,fmtTgl(o.date),S(o.type),S(o.doc),keyInv(o.doc),keyKB(o.doc,o.text),keySJ(o.text,o.doc),o.text==null?'':o.text,o.acc,S(o.name),o.deb,o.cre,o.cre-o.deb,pakai,sheet]);
+    const kat=akRP(ak)||katSheet||AKUN_KAT[S(o.akun)]||katDari(o.katAkun,akunNm)||katDari(file)||'LAINNYA';
+    out.push([kat,o.akun,isBook(o.book)?Math.round(num(o.book)):null,fmtTgl(o.date),S(o.type),S(o.doc),keyInv(o.doc),keyKB(o.doc,o.text),keySJ(o.text,o.doc),o.text==null?'':o.text,o.acc,S(o.name),o.deb,o.cre,o.cre-o.deb,pakai,sheet,S(o.katAkun||(o.jurnal&&o.akun?o.name:''))]);
   }
   return {rows:out,buang,ada:lay!==null};
 }
@@ -200,17 +218,17 @@ function parseCS(aoa,sheet,file){
 const csKey=r=>[r[2],r[5],Math.round(r[14]*100)].join('|');
 function csGabung(sheets){
   const seen=new Set(),hasil=[],info=[];
-  const urut=[...sheets].sort((a,b)=>(a.kat?0:1)-(b.kat?0:1));
+  // sheet mentah dulu (diolah ulang dgn aturan terbaru), sheet hasil fit belakangan; baris yang sudah ada dilewati
+  const urut=[...sheets].sort((a,b)=>(a.fit?1:0)-(b.fit?1:0)||(a.kat?0:1)-(b.kat?0:1));
   for(const s of urut){
-    if(!s.rows.length){continue;}
-    const sama=s.rows.filter(r=>seen.has(csKey(r))).length;
-    if(sama/s.rows.length>=0.9){info.push({sheet:s.sheet,file:s.file,n:s.rows.length,dup:true});continue;}
-    s.rows.forEach(r=>seen.add(csKey(r)));
-    hasil.push(...s.rows);info.push({sheet:s.sheet,file:s.file,n:s.rows.length,buang:s.buang,kat:[...new Set(s.rows.map(r=>r[0]))].join(', ')});
+    if(!s.rows.length)continue;
+    const baru=s.rows.filter(r=>!seen.has(csKey(r)));
+    if(baru.length/s.rows.length<=0.1){info.push({sheet:s.sheet,file:s.file,n:s.rows.length,dup:true});continue;}
+    baru.forEach(r=>seen.add(csKey(r)));hasil.push(...baru);
+    info.push({sheet:s.sheet,file:s.file,n:baru.length,skip:s.rows.length-baru.length,buang:s.buang,kat:[...new Set(baru.map(r=>r[0]))].join(', ')});
   }
   return {rows:hasil,info};
 }
-
 // ---------- 2. Laporan omset AR ----------
 const AR_HEAD=['Kategori','Sumber','no_sj','tgl_sj','Nama_Konsumen','Tipe Order','item_name','qty','brutoprice','sum_dpp (laporan)','sum_PPN (laporan)','DPP dihitung','No Invoice','No Kontra Bon','DPP bruto/(1+PPN)'];
 function parseAR(aoa,sheet,file,ppn){
@@ -318,7 +336,49 @@ function rekon(cs,ar,opt){
   out.sort((a,b)=>a.kat.localeCompare(b.kat)||urut(a.st)-urut(b.st)||Math.abs(b.sel)-Math.abs(a.sel));
   return {rows:out,cust,kat,csStatus,arStatus};
 }
-G.OMSET={samaNama,S,num,parseCS,csGabung,parseAR,rekon,CS_HEAD,AR_HEAD,ST,OK,normNama,katDari};
+
+// ---------- 4. Sales breakdown ----------
+const SB_AKUN={'411001':'Penjualan Kain Grey','411004':'Penjualan Kain Matang','411007':'Penjualan Lainnya','411018':'Penjualan Lainnya','411008':'PENJUALAN BENANG','411011':'PENJUALAN BENANG','411013':'PENJUALAN BENANG','411016':'PENJUALAN BENANG'};
+const SB_K1=['PENJUALAN BENANG','Penjualan Lainnya','Penjualan Kain Matang','Penjualan Kain Grey','Penjualan Kain Stripper'];
+const SB_RET=['Retur Penjualan Benang','Retur Penjualan Kain Grey','Retur Penjualan Kain Stripper','Retur Penjualan Kain Matang','Retur Penjualan Pakaian Jadi Ekspor','Retur Penjualan Pakaian Jadi Lokal','Retur Penjualan Lainnya'];
+const SB_POT=['Potongan Penjualan Benang','Potongan Penjualan Kain Grey','Potongan Penjualan Kain Stripper','Potongan Penjualan Kain Matang','Potongan Penjualan Pakaian Jadi Ekspor','Potongan Penjualan Pakaian Jadi Lokal','Potongan Penjualan Lainnya'];
+const SB_AFIL_DEF=['PT Surya Santosa','PT Nirwana Alabare Garment','PT Gunajaya Santosa','PT Singa Global Textile'];
+// kunci afiliasi: nama dinormalisasi, akhiran Garmen/Garment & Tekstil/Textile disamakan
+const afKey=s=>normNama(s).replace(/GARMENTS?$|GARMEN$/,'GARMEN').replace(/TEXTILE$|TEKSTIL$|TEXTIL$/,'TEKS');
+function isAfiliasi(nama,list){const n=afKey(nama).replace(/GARMENTS?|GARMEN/,'GARMEN').replace(/TEXTILE|TEKSTIL|TEXTIL/,'TEKS');if(!n)return false;
+  return (list||SB_AFIL_DEF).some(a=>{const k=afKey(a);return k&&n.includes(k);});}
+function jenisDari(nama){const u=U(nama);
+  const j=/BENANG/.test(u)?'Benang':/STRIP/.test(u)?'Kain Stripper':/GREY|GREIGE|GREIG/.test(u)?'Kain Grey':/MATANG/.test(u)?'Kain Matang':/EKSPOR|EXPORT/.test(u)&&/PAKAIAN/.test(u)?'Pakaian Jadi Ekspor':/PAKAIAN/.test(u)?'Pakaian Jadi Lokal':'Lainnya';return j;}
+// csRows: hasil fit (tab 1/2). extra: baris retur/potongan (format sama, dengan nama akun di kolom Text kalau ada)
+const jenisAkun=ak=>{const t=S(ak).slice(-2);return t==='01'?'Kain Grey':t==='04'?'Kain Matang':['08','11','13','16'].includes(t)?'Benang':'Lainnya';};
+function salesBreakdown(csRows,opt){
+  opt=opt||{};const af=opt.afiliasi&&opt.afiliasi.length?opt.afiliasi:SB_AFIL_DEF;
+  const m=new Map(),warn=[],info=[];let periode='';
+  const add=(k2,k1,nama,v,ket)=>{const key=k2+'|'+k1+'|'+S(nama);if(!m.has(key))m.set(key,{k2,k1,nama:S(nama),nilai:0,n:0,ket:new Set()});const o=m.get(key);o.nilai+=v;o.n++;if(ket)o.ket.add(ket);};
+  const retDoc=new Map();csRows.forEach(r=>{if(akRP(r[1])==='RETUR'&&S(r[5]))retDoc.set(S(r[5]),r);});
+  for(const r of csRows){
+    const ak=S(r[1]),nama=r[11],v=r[14],nmAk=S(r[17]||'');
+    const d=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(S(r[3]));if(d){const p=d[3].slice(2)+d[2];if(p>periode)periode=p;}
+    // retur / potongan (dari nama akun)
+    if(akRP(ak)==='RETUR'||/RETUR/i.test(nmAk)){add('RETUR PENJUALAN','Retur Penjualan '+(nmAk&&jenisDari(nmAk)!=='Lainnya'?jenisDari(nmAk):jenisAkun(ak)),nama,v);continue;}
+    if(akRP(ak)==='POTONGAN'||/POTONGAN|DISKON|DISCOUNT/i.test(nmAk)){add('POTONGAN/DISCOUNT PENJUALAN','Potongan Penjualan '+(nmAk&&jenisDari(nmAk)!=='Lainnya'?jenisDari(nmAk):jenisAkun(ak)),nama,v);continue;}
+    if(!ak&&r[0]==='BENANG'&&r[15]==='OMSET'){add(isAfiliasi(nama,af)?'PENJUALAN - AFILIASI':'PENJUALAN','PENJUALAN BENANG',nama,v,'Nomor akun tidak ada, dari kategori BENANG');continue;}
+    if(!/^4/.test(ak))continue;                         // bukan akun penjualan (mis. persediaan sparepart): tidak masuk breakdown
+    let k1=SB_AKUN[ak];
+    if(!k1){k1=nmAk?('Penjualan '+jenisDari(nmAk)).replace('Penjualan Benang','PENJUALAN BENANG'):'Penjualan Lainnya';warn.push(`Akun ${ak} belum dipetakan, dimasukkan ke ${k1}`);}
+    if(r[15]==='CEK'&&retDoc.has(S(r[5]))){const rr=retDoc.get(S(r[5]));
+      info.push(`${r[5]} ${S(nama)} (Rp ${(-v).toLocaleString('id-ID',{maximumFractionDigits:2})}) salah jurnal di akun penjualan ${ak}, dikeluarkan; dihitung sekali di akun retur ${rr[1]}`);continue;}
+    if(r[15]==='CEK'){add('RETUR PENJUALAN',k1.replace(/^PENJUALAN BENANG$/i,'Retur Penjualan Benang').replace(/^Penjualan /,'Retur Penjualan '),nama,v,`Dari akun penjualan ${ak} (${r[5]}), kemungkinan salah jurnal`);continue;}
+    const k2=isAfiliasi(nama,af)?'PENJUALAN - AFILIASI':'PENJUALAN';
+    add(k2,k1,nama,v);
+  }
+  const lines=[...m.values()].map(o=>({...o,ket:[...o.ket].join('; ')}));
+  const ord=[...SB_K1,...SB_RET,...SB_POT];const o2=['PENJUALAN','PENJUALAN - AFILIASI','RETUR PENJUALAN','POTONGAN/DISCOUNT PENJUALAN'];
+  lines.sort((a,b)=>o2.indexOf(a.k2)-o2.indexOf(b.k2)||ord.indexOf(a.k1)-ord.indexOf(b.k1)||b.nilai-a.nilai);
+  const sum=(k2,k1)=>lines.filter(l=>l.k2===k2&&(!k1||l.k1===k1)).reduce((t,l)=>t+l.nilai,0);
+  return {lines,sum,periode,warn:[...new Set(warn)],info,K1:SB_K1,RET:SB_RET,POT:SB_POT};
+}
+G.OMSET={salesBreakdown,isAfiliasi,SB_AFIL_DEF,samaNama,S,num,parseCS,csGabung,parseAR,rekon,CS_HEAD,AR_HEAD,ST,OK,normNama,katDari};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -352,8 +412,8 @@ function csSheet(rows,status){
     if(r[6]&&/^RE/i.test(r[5]))ws['G'+R]={t:'s',v:r[6],f:`RIGHT(F${R},9)`};
     ['M','N'].forEach(c=>{if(ws[c+R])ws[c+R].z=ACC;});
     ws['O'+R]={t:'n',v:r[14],f:`N${R}-M${R}`,z:ACC};});
-  ws['!cols']=[11,10,9,11,5,22,11,18,11,24,10,32,15,15,16,8,14,22].map(w=>({wch:w}));
-  ws['!autofilter']={ref:`A1:${status?'R':'Q'}${rows.length+1}`};
+  ws['!cols']=[11,10,9,11,5,22,11,18,11,24,10,32,15,15,16,8,14,24,22].map(w=>({wch:w}));
+  ws['!autofilter']={ref:`A1:${status?'S':'R'}${rows.length+1}`};
   return ws;
 }
 
@@ -365,7 +425,7 @@ async function jAdd(list){$('msg').textContent='Membaca '+list.length+' file...'
   $('msg').textContent=skip.length?'Dilewati (sudah ada): '+skip.join(', '):'';jRender();}
 function jRender(){
   jRes=gabungCS(jFiles);
-  $('flist').innerHTML=jFiles.map((f,i)=>`<div class="fl ${f.err?'err':''}"><span class="nm">${esc(f.name)}</span><span class="in">${f.err?esc(f.err):jRes.info.filter(x=>x.file===f.name).map(x=>x.dup?`sheet "${esc(x.sheet)}": salinan sheet lain, dilewati`:`sheet "${esc(x.sheet)}": ${x.n} baris ${esc(x.kat)}${x.buang?` (${x.buang} baris non-DF dibuang)`:''}`).join(' · ')}</span><button data-i="${i}">Hapus</button></div>`).join('');
+  $('flist').innerHTML=jFiles.map((f,i)=>`<div class="fl ${f.err?'err':''}"><span class="nm">${esc(f.name)}</span><span class="in">${f.err?esc(f.err):jRes.info.filter(x=>x.file===f.name).map(x=>x.dup?`sheet "${esc(x.sheet)}": salinan sheet lain, dilewati`:`sheet "${esc(x.sheet)}": ${x.n} baris ${esc(x.kat)}${x.buang?` (${x.buang} baris non-DF dibuang)`:''}${x.skip?` (${x.skip} baris sudah ada di sheet lain)`:''}`).join(' · ')}</span><button data-i="${i}">Hapus</button></div>`).join('');
   $('ctrl').hidden=!jFiles.length;const rows=jRes.rows;$('dl').disabled=!rows.length;
   const per={};rows.forEach(r=>{const k=r[0]+(r[15]==='AKTIVA'?' (aktiva)':r[15]==='CEK'?' (cek jurnal)':'');per[k]=per[k]||{n:0,v:0};per[k].n++;per[k].v+=r[14];});
   const noAk=rows.filter(r=>!r[1]).length;
@@ -379,7 +439,7 @@ function jDownload(){
   const out=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(out,gayaWs(csSheet(jRes.rows),0),'used');
   const used=new Set(['used']);
-  jFiles.forEach(f=>f.sheets.forEach(s=>{if(jRes.info.find(x=>x.file===f.name&&x.sheet===s.sheet&&x.dup))return;
+  jFiles.forEach(f=>f.sheets.forEach(s=>{if(s.fit||jRes.info.find(x=>x.file===f.name&&x.sheet===s.sheet&&x.dup))return;
     let base=('ori '+s.sheet).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31),nm=base,k=2;while(used.has(nm.toLowerCase()))nm=base.slice(0,28)+' '+k++;used.add(nm.toLowerCase());
     XLSX.utils.book_append_sheet(out,gayaWs(s.ws,-1),nm);}));
   const ok=jFiles.filter(f=>f.sheets.length);
@@ -467,10 +527,63 @@ document.querySelector('#sec-rekon .ups').onclick=e=>{const b=e.target.closest('
 $('r-clr').onclick=()=>{cFiles=[];aFiles=[];rRun();};
 ['r-tol','r-ppn'].forEach(id=>$(id).oninput=rRun);$('r-filter').onchange=rRun;$('r-dl').onclick=rDownload;
 
+
+// ===== TAB 3: Sales breakdown =====
+let bFiles=[],B=null;
+$('b-afil').value=O.SB_AFIL_DEF.join('\n');
+async function bAdd(list){for(const f of list){if(bFiles.some(x=>x.name===f.name&&x.size===f.size))continue;bFiles.push(await readCS(f));}bRun();}
+const bCS=()=>cFiles.length?gabungCS(cFiles).rows:jRes.rows;
+function bRun(){
+  const cs=bCS();const ex=gabungCS(bFiles).rows;
+  bFiles.forEach(f=>{f.info=f.err?'':`${gabungCS([f]).rows.length} baris`;});
+  $('b-list').innerHTML=mini(bFiles,'b');
+  if(!cs.length){B=null;$('b-dl').disabled=true;$('b-stats').innerHTML=$('b-out').innerHTML='';$('b-msg').textContent='Jurnal CS belum ada. Upload di tab 1 atau tab Rekonsiliasi.';return;}
+  const af=$('b-afil').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  B=O.salesBreakdown(cs.concat(ex),{afiliasi:af});
+  const noAk=cs.filter(r=>r[15]==='OMSET'&&!r[1]&&r[0]!=='BENANG').length;
+  const kainAk=new Set(cs.filter(r=>r[0]==='KAIN').map(r=>r[1]));
+  $('b-msg').innerHTML=B.info.map(x=>`<span style="color:var(--mut);font-weight:400">${esc(x)}</span>`).concat([...B.warn,noAk?`${noAk} baris tanpa nomor akun, tidak masuk breakdown.`:'',kainAk.size===1&&cs.filter(r=>r[0]==='KAIN').length>500&&!cs.some(r=>/^4110(04|07)/.test(S(r[1])))?'Perhatian: semua baris kain memakai satu akun ('+esc([...kainAk][0])+'). Kalau sheet CS-nya gabungan beberapa akun tanpa kolom Nomor Akun per baris, pisahan Grey / Matang tidak bisa dibaca. Pakai JU CS yang ada kolom Nomor Akun.':''].filter(Boolean).map(esc)).join('<br>');
+  const S2=['PENJUALAN','PENJUALAN - AFILIASI'];
+  const sec=(k2,list)=>`<tr><th>${esc(k2)}</th><th class="num">${rp(B.sum(k2))}</th></tr>`+list.map(k1=>`<tr><td style="padding-left:24px">${esc(k1)}</td><td class="num">${rp(B.sum(k2,k1))}</td></tr>`).join('');
+  const sub=B.sum('PENJUALAN')+B.sum('PENJUALAN - AFILIASI'),net=sub+B.sum('RETUR PENJUALAN')+B.sum('POTONGAN/DISCOUNT PENJUALAN');
+  $('b-stats').innerHTML=`<div class="stat"><div class="n">${(B.sum('PENJUALAN')/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">Penjualan (bukan afiliasi)</div></div><div class="stat"><div class="n">${(B.sum('PENJUALAN - AFILIASI')/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">Penjualan afiliasi</div></div><div class="stat"><div class="n">${(sub/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">Subtotal penjualan</div></div><div class="stat"><div class="n">${(net/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">Total penjualan netto</div></div>`;
+  let h=`<h2>Sales breakdown ${esc(B.periode)}</h2><div class="scroll"><table><tbody>${sec('PENJUALAN',B.K1)}${sec('PENJUALAN - AFILIASI',B.K1)}<tr><th>SUBTOTAL PENJUALAN</th><th class="num">${rp(sub)}</th></tr>${sec('RETUR PENJUALAN',B.RET)}${sec('POTONGAN/DISCOUNT PENJUALAN',B.POT)}<tr><th>TOTAL PENJUALAN NETTO</th><th class="num">${rp(net)}</th></tr></tbody></table></div>`;
+  h+=`<h2>Per customer</h2><div class="scroll"><table><thead><tr><th>Nama Konsumen</th><th>Kategori 1</th><th>Kategori 2</th><th>${esc(B.periode)}</th><th>Keterangan</th></tr></thead><tbody>${B.lines.map(l=>`<tr><td>${esc(l.nama)}</td><td>${esc(l.k1)}</td><td>${esc(l.k2)}</td><td class="num">${rp(l.nilai)}</td><td>${esc(l.ket)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('b-out').innerHTML=h;$('b-dl').disabled=false;
+}
+const S=v=>v==null?'':String(v).trim();
+function bDownload(){
+  if(!B)return;const per=B.periode||'PERIODE';const aoa=[],F=[];
+  // susunan mengikuti file Sales Breakdown: ringkasan di atas (SUMIFS ke tabel customer), tabel customer di bawah
+  const secs=[['PENJUALAN',B.K1],['PENJUALAN - AFILIASI',B.K1],null,['RETUR PENJUALAN',B.RET],['POTONGAN/DISCOUNT PENJUALAN',B.POT]];
+  aoa.push([null,null,null,null,null,+per||per]);
+  const pos={};
+  secs.forEach(s=>{if(!s){aoa.push([null,'SUBTOTAL PENJUALAN']);pos.sub=aoa.length;aoa.push([]);return;}
+    aoa.push([null,s[0]]);const hr=aoa.length;pos[s[0]]={hr,from:hr+1,to:hr+s[1].length};s[1].forEach(k=>aoa.push([null,null,k]));aoa.push([]);});
+  aoa.push([null,'TOTAL PENJUALAN NETTO']);pos.net=aoa.length;
+  aoa.push([],[],[]);
+  aoa.push([null,null,'NAMA KONSUMEN','KATEGORI 1','KATEGORI 2',+per||per,'KETERANGAN']);const d0=aoa.length+1;
+  B.lines.forEach(l=>aoa.push([null,null,l.nama,l.k1,l.k2,l.nilai,l.ket]));const d1=aoa.length;
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  const rng=c=>`$${c}$${d0}:$${c}$${Math.max(d1,d0)}`;
+  secs.forEach(s=>{if(!s)return;const p=pos[s[0]];
+    ws['F'+p.hr]={t:'n',v:B.sum(s[0]),f:`SUM(F${p.from}:F${p.to})`,z:ACC};
+    s[1].forEach((k,i)=>{const r=p.from+i;ws['F'+r]={t:'n',v:B.sum(s[0],k),f:`SUMIFS(${rng('F')},${rng('E')},$B$${p.hr},${rng('D')},$C${r})`,z:ACC};});});
+  const P=pos;ws['F'+P.sub]={t:'n',v:B.sum('PENJUALAN')+B.sum('PENJUALAN - AFILIASI'),f:`SUM(F${P['PENJUALAN'].hr},F${P['PENJUALAN - AFILIASI'].hr})`,z:ACC};
+  ws['F'+P.net]={t:'n',v:0,f:`SUM(F${P.sub},F${P['RETUR PENJUALAN'].hr},F${P['POTONGAN/DISCOUNT PENJUALAN'].hr})`,z:ACC};
+  for(let r=d0;r<=d1;r++)if(ws['F'+r])ws['F'+r].z=ACC;
+  ws['!cols']=[3,30,36,30,28,20,50].map(w=>({wch:w}));ws['!autofilter']={ref:`C${d0-1}:G${d1}`};
+  const out=XLSX.utils.book_new();XLSX.utils.book_append_sheet(out,gayaWs(ws,d0-2),'sales breakdown');
+  XLSX.writeFile(out,`SALES_BREAKDOWN_${per}.xlsx`);
+}
+dropz('br-drop','br-file',bAdd);
+document.querySelector('#sec-breakdown .ups').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;bFiles.splice(+b.dataset.i,1);bRun();};
+$('b-afil').oninput=bRun;$('b-dl').onclick=bDownload;
+
 // ===== tab =====
-function tab(){const t=location.hash==='#rekon'?'rekon':'jurnal';
-  ['jurnal','rekon'].forEach(x=>{$('sec-'+x).hidden=x!==t;$('t-'+x).classList.toggle('on',x===t);});
-  if(t==='rekon')rRun();}
+function tab(){const t=location.hash==='#rekon'?'rekon':location.hash==='#breakdown'?'breakdown':'jurnal';
+  ['jurnal','rekon','breakdown'].forEach(x=>{$('sec-'+x).hidden=x!==t;$('t-'+x).classList.toggle('on',x===t);});
+  if(t==='rekon')rRun();if(t==='breakdown')bRun();}
 window.addEventListener('hashchange',tab);tab();
 }
 </script>
