@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek Omset Penjualan - PT SA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#9a9a9a);--line:light-dark(#ddd,#2a2a2a);--red:#e4002b;--card:light-dark(#f6f6f6,#171717)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+header{border-top:6px solid var(--ink);padding-top:18px}
+h1{font:800 clamp(30px,5vw,48px)/1.05 Archivo;font-stretch:112%;margin:0 0 8px;text-wrap:balance}
+p.sub{color:var(--mut);margin:0 0 28px;max-width:68ch}
+#drop,.dropz{border:2px dashed var(--line);padding:40px 20px;text-align:center;cursor:pointer;background:var(--card);transition:border-color .2s}
+#drop.on,#drop:hover,.dropz.on,.dropz:hover{border-color:var(--red)}
+#drop b,.dropz b{display:block;font-size:20px;margin-bottom:4px}
+#drop span,.dropz span{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0}
+select,button{font:600 16px Archivo;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4}
+button:focus-visible,select:focus-visible,#drop:focus-visible,.dropz:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid var(--ink);margin-top:8px}
+.stat{padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
+.stat .n{font:800 32px/1 Archivo;font-stretch:112%;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto;margin-top:24px;border:1px solid var(--line)}
+table{border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--card);position:sticky;top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+th.new,td.new{background:light-dark(#fde8ec,#3a0d16)}
+.fl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fl .nm{font-weight:600;flex:1 1 260px;overflow-wrap:anywhere}.fl .in{color:var(--mut);font-size:14px}
+.fl button{min-height:36px;padding:0 12px;font-size:14px}.fl.err .in{color:var(--red)}
+#flist{margin-top:20px}label{display:inline-flex;gap:8px;align-items:center}input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:0;margin:0 0 28px;border-bottom:2px solid var(--ink)}
+nav.tabs a{padding:12px 18px;font-weight:600;color:var(--mut);text-decoration:none;border:2px solid transparent;border-bottom:0;margin-bottom:-2px;min-height:44px}
+nav.tabs a.on{color:var(--ink);border-color:var(--ink);background:var(--bg)}
+nav.tabs a:focus-visible{outline:3px solid var(--red)}
+[hidden]{display:none!important}
+.stats:empty,.scroll:empty,#flist:empty,#k-flist:empty,#i-flist:empty{display:none}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.upl{font-weight:600;font-size:14px;margin-bottom:6px}.mute{color:var(--mut);font-weight:400}
+.dropz.sm{padding:22px 14px}.dropz.sm b{font-size:16px}.mini{font-size:13px;margin-top:6px}.mini div{display:flex;gap:8px;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}.mini .er{color:var(--red)}.mini button{min-height:28px;padding:0 8px;font-size:12px;border-width:1px}
+select[data-gl]{min-height:32px;padding:0 6px;font-size:13px;border-width:1px}
+.msg{color:var(--red);font-weight:600}
+.note{color:var(--mut);font-size:13px;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+input[type=number]{font:600 16px Archivo;min-height:44px;padding:0 10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);width:140px}
+h2{font:800 22px/1.2 Archivo;font-stretch:112%;margin:32px 0 6px}
+td.red{color:var(--red);font-weight:600}
+.stats:empty,.scroll:empty,#flist:empty,#r-list-cs:empty,#r-list-ar:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="tabs" aria-label="Pilih tool"><a href="#jurnal" id="t-jurnal">Jurnal CS → Fit</a><a href="#rekon" id="t-rekon">Rekonsiliasi Omset</a></nav>
+
+<section id="sec-jurnal">
+<header>
+<h1>Jurnal CS Penjualan → Fit</h1>
+<p class="sub">Upload satu atau beberapa file tarikan <b>Account sheet</b> CS penjualan (mis. akun 411001 kain, benang, sparepart). Semua sheet dibaca. Otomatis: ambil hanya baris faktur penjualan (<b>Type DF</b>), buang Begin / Total Movement / Balance / baris inflow &amp; pemakaian, tambah kolom <b>Kategori</b>, <b>Nomor Akun</b>, <b>No Invoice</b> = RIGHT(Document, 9) untuk dokumen RE, <b>No Kontra Bon</b> (SA/INV/...) dan <b>No SJ</b> (LS ...). Penjualan aset tetap (akun 12xxxx / 840001) ditandai <b>AKTIVA</b> tidak ikut omset. Baris akun penjualan yang tidak wajar (dokumen GS, posisi debit, atau dokumen selain RE) ditandai <b>CEK</b>: kemungkinan retur penjualan yang salah jurnal. Bisa juga upload JU CS yang sudah ada kolom Nomor Akun / GOLONGAN. Sheet yang isinya salinan sheet lain otomatis dilewati.</p>
+</header>
+<div id="drop" class="dropz" tabindex="0" role="button"><b>Klik atau drop file jurnal CS (.xlsx / .xls)</b><span>File diproses di browser, tidak di-upload ke mana pun.</span></div>
+<input type="file" id="file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
+<div id="flist"></div>
+<div class="row" id="ctrl" hidden>
+  <button class="go" id="dl" disabled>Download jurnal fit (.xlsx)</button>
+  <button id="clr">Hapus semua</button>
+</div>
+<div id="msg" class="msg"></div>
+<div class="stats" id="stats"></div>
+<div class="scroll" id="prev"></div>
+<p class="note" id="pnote"></p>
+</section>
+
+<section id="sec-rekon" hidden>
+<header>
+<h1>Rekonsiliasi Omset: Laporan AR vs Jurnal CS</h1>
+<p class="sub">Masukkan jurnal CS yang sudah fit (hasil tab 1, atau file tarikan mentah juga bisa) dan laporan omset dari AR (Kain, Benang, Sparepart / Lainnya). DPP laporan = <b>brutoprice / (1 + PPN)</b>; baris yang PPN-nya 0 di laporan dihitung DPP = bruto, kecuali CS ternyata tetap pakai bruto/(1+PPN). Dicocokkan bertahap: <b>No Invoice</b> (RE di CS, nama customer harus sama) → <b>Kontra Bon</b> (SA/INV) → <b>No SJ</b> → sisanya per <b>customer</b>. Selisih = Laporan − CS. Selisih di bawah toleransi dianggap <b>PEMBULATAN</b>.</p>
+</header>
+<div class="ups">
+  <div><div class="upl">1 · Jurnal CS fit <b>(wajib)</b></div><div id="rc-drop" class="dropz sm" tabindex="0" role="button"><b>Drop jurnal CS fit</b><span>Kosong = pakai hasil tab 1</span></div><div id="r-list-cs" class="mini"></div></div>
+  <div><div class="upl">2 · Laporan omset AR <b>(wajib)</b></div><div id="ra-drop" class="dropz sm" tabindex="0" role="button"><b>Drop laporan penjualan AR</b><span>Kain, Benang, Sparepart sekaligus</span></div><div id="r-list-ar" class="mini"></div></div>
+</div>
+<input type="file" id="rc-file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
+<input type="file" id="ra-file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
+<div class="row">
+  <label>Toleransi pembulatan (Rp) <input type="number" id="r-tol" value="5000" min="0" step="100"></label>
+  <label>PPN (%) <input type="number" id="r-ppn" value="11" min="0" step="1"></label>
+  <label for="r-filter">Tampilkan:</label>
+  <select id="r-filter"><option value="X">Yang perlu dicek</option><option value="ALL">Semua</option></select>
+  <button class="go" id="r-dl" disabled>Download rekonsiliasi (.xlsx)</button>
+  <button id="r-clr">Hapus semua</button>
+</div>
+<div id="r-msg" class="msg"></div>
+<div class="stats" id="r-stats"></div>
+<div id="r-out"></div>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script>
+// gaya file: Trebuchet MS 8, header bold hijau #92D050, angka format accounting
+window.gayaWs=function(ws,hdrRow){
+  if(!ws||!ws['!ref'])return ws;
+  const ACC='_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-';
+  const rg=XLSX.utils.decode_range(ws['!ref']);
+  for(let r=rg.s.r;r<=rg.e.r;r++)for(let c=rg.s.c;c<=rg.e.c;c++){
+    const ad=XLSX.utils.encode_cell({r,c}),cell=ws[ad];if(!cell)continue;
+    const s={font:{name:'Trebuchet MS',sz:8}};
+    if(r===hdrRow){s.font.bold=true;s.fill={patternType:'solid',fgColor:{rgb:'92D050'}};s.alignment={vertical:'center',wrapText:true};}
+    if(cell.t==='n'&&cell.z&&/#,##0/.test(cell.z)){cell.z=ACC;s.numFmt=ACC;}
+    cell.s=s;
+  }
+  return ws;
+};
+
+</script>
+<script>
+// ===== inti logika cek omset (dipakai di browser & dites di node) =====
+(function(G){
+const S=v=>v==null?'':String(v).trim();
+const U=v=>S(v).toUpperCase();
+const num=v=>typeof v==='number'?v:(v==null||v===''?0:(isNaN(+String(v).replace(/,/g,''))?0:+String(v).replace(/,/g,'')));
+const isBook=v=>v!=null&&v!==''&&/^\d+(\.0+)?$/.test(S(v));
+const KAT_KW=[['BENANG','BENANG'],['KAIN','KAIN'],['SPAREPART','SPAREPART'],['SPART','SPAREPART'],['MESIN','SPAREPART'],['JARUM','SPAREPART'],['LAINNYA','SPAREPART']];
+const AKUN_KAT={'411001':'KAIN','411004':'KAIN','411007':'KAIN','411018':'KAIN','411008':'BENANG','411011':'BENANG','411013':'BENANG','411016':'BENANG','115303':'SPAREPART','115304':'SPAREPART'};
+function katDari(...txt){for(const t of txt){const u=U(t);for(const [k,v] of KAT_KW)if(u.includes(k))return v;}return '';}
+const normNama=s=>U(s).replace(/\b(PT|CV|UD|TBK)\b\.?/g,' ').replace(/[^A-Z0-9]/g,'');
+const samaNama=(a,b)=>{a=normNama(a);b=normNama(b);return !a||!b||a===b||a.includes(b)||b.includes(a);};
+// baris akun penjualan yang tidak wajar: dokumen GS, atau debit / dokumen selain RE di akun 4xxxxx
+const cekJurnal=(ak,doc,deb)=>/^GS\s/i.test(S(doc))||(/^4/.test(S(ak))&&(deb>0||!/^RE\s/i.test(S(doc))));
+const keyInv=doc=>{const m=/^RE\s*(\d{9})\b/i.exec(S(doc));return m?m[1]:'';};
+const keyKB=(...t)=>{for(const x of t){const m=/SA\/INV\/[A-Z0-9\/]+/i.exec(S(x));if(m)return m[0].toUpperCase();}return '';};
+const keySJ=(...t)=>{for(const x of t){const m=/\bLS\s*(\d{9})/i.exec(S(x));if(m)return m[1];}return '';};
+const fmtTgl=v=>{if(typeof v==='number'&&G.XLSX){const d=G.XLSX.SSF.parse_date_code(v);if(d)return String(d.d).padStart(2,'0')+'.'+String(d.m).padStart(2,'0')+'.'+d.y;}return S(v);};
+
+// ---------- 1. Jurnal CS penjualan -> fit ----------
+// kolom hasil fit:
+const CS_HEAD=['Kategori','Nomor Akun','Book no','Date','Type','Document','No Invoice','No Kontra Bon','No SJ','Text','Account no','Name','Debit','Credit','Nilai (Kredit - Debit)','Pakai','Sumber'];
+// Pakai: OMSET (dihitung di rekon) | AKTIVA (penjualan aset tetap, dipisah)
+function parseCS(aoa,sheet,file){
+  // format hasil fit (sheet "used" dari tab 1) langsung dipakai
+  {const hi=aoa.findIndex(r=>r&&S(r[0]).toLowerCase()==='kategori'&&S(r[1]).toLowerCase()==='nomor akun'&&S(r[2]).toLowerCase()==='book no');
+   if(hi>=0){const o=[];for(const r of aoa.slice(hi+1)){if(!r||!S(r[5])&&!S(r[11]))continue;const x=[];for(let i=0;i<17;i++)x.push(r[i]===undefined?null:r[i]);
+     x[0]=U(x[0])||'LAINNYA';x[1]=x[1]==null?null:S(x[1]);x[6]=S(x[6]);x[7]=S(x[7]);x[8]=S(x[8]);x[11]=S(x[11]);x[12]=num(x[12]);x[13]=num(x[13]);x[14]=x[13]-x[12];x[15]=U(x[15])||'OMSET';x[16]=S(x[16])||sheet;o.push(x);}
+     return {rows:o,buang:0,ada:true,fit:true};}}
+  // format JU CS buatan sendiri: header bernama (Nomor Akun, GOLONGAN, Nama Akun, Book no, Date, Type, Document, ... Debit, Credit)
+  {const hi=aoa.findIndex(r=>{const l=(r||[]).map(x=>S(x).toLowerCase());return l.includes('nomor akun')&&l.includes('book no')&&l.includes('document')&&l.includes('credit');});
+   if(hi>=0){const l=aoa[hi].map(x=>S(x).toLowerCase());const c=n=>l.indexOf(n);
+     const ix={ak:c('nomor akun'),gol:c('golongan'),nm:c('nama akun'),book:c('book no'),date:c('date'),type:c('type'),doc:c('document'),text:c('text'),acc:c('account no'),name:c('name'),deb:c('debit'),cre:c('credit')};
+     const o=[];let buang=0;
+     for(const r0 of aoa.slice(hi+1)){const r=r0||[];const g=k=>ix[k]>=0?r[ix[k]]:null;
+       if(!isBook(g('book')))continue;
+       if(U(g('type'))!=='DF'){buang++;continue;}
+       const ak=S(g('ak')).replace(/\.0+$/,'');const doc=S(g('doc')),text=g('text');const deb=num(g('deb')),cre=num(g('cre'));
+       const kat=AKUN_KAT[ak]||katDari(g('gol'),g('nm'))||katSheet||katDari(file)||'LAINNYA';
+       const pakai=/^12/.test(ak)||ak==='840001'?'AKTIVA':cekJurnal(ak,doc,deb)?'CEK':'OMSET';
+       o.push([kat,ak||null,Math.round(num(g('book'))),fmtTgl(g('date')),'DF',doc,keyInv(doc),keyKB(doc,text),keySJ(text,doc),text==null?'':text,g('acc'),S(g('name')),deb,cre,cre-deb,pakai,sheet]);}
+     return {rows:o,buang,ada:true};}}
+  const out=[];let lay=null,off=0,akun=null,akunNm='',buang=0;
+  const katSheet=katDari(sheet);
+  for(const r0 of aoa){
+    const r=r0||[];
+    const low=r.map(x=>S(x).toLowerCase());
+    // deteksi header
+    const iBook=low.indexOf('book no');
+    if(iBook>=0&&low[iBook+1]==='key'&&low.includes('b-type')){lay='J';off=iBook;continue;}
+    if(iBook>=0&&low[iBook+1]==='date'&&low[iBook+2]==='type'){lay='A';off=iBook;continue;}
+    if(low[0]==='no akun'&&low[1]==='nama akun'){lay='N';off=0;continue;}
+    // judul akun "411001   Penjualan kain greige"
+    for(const c of r){if(typeof c==='string'){const m=c.match(/^\s*(\d{6})\s+(\S.*)$/);if(m){akun=m[1];akunNm=m[2];break;}}}
+    if(!lay)continue;
+    let o=null;
+    if(lay==='A'){const x=r.slice(off);if(!isBook(x[0]))continue;
+      o={akun,book:x[0],date:x[1],type:x[2],doc:x[3],text:x[4],acc:x[5],name:x[6],deb:num(x[8]),cre:num(x[11]),katAkun:akunNm};}
+    else if(lay==='N'){if(!/^\d{6}$/.test(S(r[0]).replace(/\.0+$/,'')))continue;
+      o={akun:S(r[0]).replace(/\.0+$/,''),book:null,date:r[2],type:r[3],doc:r[4],text:r[5],acc:r[6],name:r[7],deb:num(r[9]),cre:num(r[12]),katAkun:S(r[1])};}
+    else if(lay==='J'){const x=r.slice(off);if(!isBook(x[0]))continue;
+      const ac=S(x[8]).replace(/\.0+$/,'');
+      o={akun:/^\d{6}$/.test(ac)?ac:null,book:x[0],date:x[3],type:x[5],doc:x[7],text:x[6],acc:x[8],name:x[9],deb:num(x[10]),cre:num(x[11]),katAkun:'',jurnal:true};}
+    if(!o)continue;
+    if(U(o.type)!=='DF'){buang++;continue;}            // hanya faktur penjualan (DF)
+    const ak=S(o.akun);
+    let pakai='OMSET';
+    if(/^12/.test(ak)||ak==='840001')pakai='AKTIVA';
+    else if(cekJurnal(ak,o.doc,o.deb))pakai='CEK';
+    else if(o.jurnal){buang++;continue;}               // baris jurnal lain (piutang, PPN) tidak dipakai
+    const kat=katSheet||AKUN_KAT[S(o.akun)]||katDari(o.katAkun,akunNm)||katDari(file)||'LAINNYA';
+    out.push([kat,o.akun,isBook(o.book)?Math.round(num(o.book)):null,fmtTgl(o.date),S(o.type),S(o.doc),keyInv(o.doc),keyKB(o.doc,o.text),keySJ(o.text,o.doc),o.text==null?'':o.text,o.acc,S(o.name),o.deb,o.cre,o.cre-o.deb,pakai,sheet]);
+  }
+  return {rows:out,buang,ada:lay!==null};
+}
+// gabung semua sheet; sheet yang isinya sudah ada di sheet lain (salinan) dilewati
+const csKey=r=>[r[2],r[5],Math.round(r[14]*100)].join('|');
+function csGabung(sheets){
+  const seen=new Set(),hasil=[],info=[];
+  const urut=[...sheets].sort((a,b)=>(a.kat?0:1)-(b.kat?0:1));
+  for(const s of urut){
+    if(!s.rows.length){continue;}
+    const sama=s.rows.filter(r=>seen.has(csKey(r))).length;
+    if(sama/s.rows.length>=0.9){info.push({sheet:s.sheet,file:s.file,n:s.rows.length,dup:true});continue;}
+    s.rows.forEach(r=>seen.add(csKey(r)));
+    hasil.push(...s.rows);info.push({sheet:s.sheet,file:s.file,n:s.rows.length,buang:s.buang,kat:[...new Set(s.rows.map(r=>r[0]))].join(', ')});
+  }
+  return {rows:hasil,info};
+}
+
+// ---------- 2. Laporan omset AR ----------
+const AR_HEAD=['Kategori','Sumber','no_sj','tgl_sj','Nama_Konsumen','Tipe Order','item_name','qty','brutoprice','sum_dpp (laporan)','sum_PPN (laporan)','DPP dihitung','No Invoice','No Kontra Bon','DPP bruto/(1+PPN)'];
+function parseAR(aoa,sheet,file,ppn){
+  ppn=ppn==null?0.11:ppn;
+  const h=aoa.findIndex(r=>r&&r.some(x=>S(x).toLowerCase()==='no_sj')&&r.some(x=>S(x).toLowerCase()==='brutoprice'));
+  if(h<0)return null;
+  const H=aoa[h].map(x=>S(x).toLowerCase());
+  const c=n=>H.indexOf(n);
+  const ix={sj:c('no_sj'),tgl:c('tgl_sj'),nama:c('nama_konsumen'),tipe:c('tipe order'),item:c('item_name'),qty:c('qty'),bruto:c('brutoprice'),dpp:c('sum_dpp'),ppn:c('sum_ppn'),inv:c('no invoice'),kb:c('kontra bon')};
+  let judul='';for(const r of aoa.slice(0,h))for(const x of r||[])if(/laporan/i.test(S(x)))judul=S(x);
+  const mj=/penjualan\s+(\w+)/i.exec(judul);
+  const kat=katDari(mj?mj[1]:'',sheet,file)||'LAINNYA';
+  const rows=[];
+  for(const r0 of aoa.slice(h+1)){
+    const r=r0||[];const g=k=>ix[k]>=0?r[ix[k]]:null;
+    if(!isBook(g('sj')))continue;
+    const bruto=num(g('bruto'));
+    const adaPPN=ix.ppn>=0;const vPPN=adaPPN?num(g('ppn')):null;
+    const dppH=adaPPN&&vPPN===0?bruto:bruto/(1+ppn);
+    const kbv=keyKB(g('kb'))||keyKB(...r);
+    rows.push([kat,file+(sheet?' / '+sheet:''),String(Math.round(num(g('sj')))),fmtTgl(g('tgl')),S(g('nama')),S(g('tipe')),S(g('item')),num(g('qty')),bruto,ix.dpp>=0?num(g('dpp')):null,adaPPN?vPPN:null,dppH,/^\d{9}$/.test(S(g('inv')).replace(/\.0+$/,''))?S(g('inv')).replace(/\.0+$/,''):'',kbv,bruto/(1+ppn)]);
+  }
+  return {kat,rows,judul};
+}
+
+// ---------- 3. Rekonsiliasi ----------
+// AR row: [0 kat,1 src,2 sj,3 tgl,4 nama,5 tipe,6 item,7 qty,8 bruto,9 dppLap,10 ppnLap,11 dppH,12 inv,13 kb]
+// CS row: [0 kat,1 akun,2 book,3 date,4 type,5 doc,6 inv,7 kb,8 sj,9 text,10 acc,11 name,12 deb,13 cre,14 nilai,15 pakai,16 src]
+const ST=['SELISIH','TIDAK ADA DI CS','TIDAK ADA DI LAPORAN','CEK JURNAL','PEMBULATAN','PENJUALAN AKTIVA','CLEAR'];
+const OK=new Set(['CLEAR','PEMBULATAN','PENJUALAN AKTIVA']);
+function rekon(cs,ar,opt){
+  const tol=opt&&opt.tol!=null?opt.tol:5000;
+  const arUsed=new Array(ar.length).fill(false),csUsed=new Array(cs.length).fill(false);
+  const csStatus=new Array(cs.length).fill(''),arStatus=new Array(ar.length).fill('');
+  const out=[];
+  const agg=(idxA,idxC)=>{
+    const A=idxA.map(i=>ar[i]),C=idxC.map(i=>cs[i]);
+    return {bruto:A.reduce((t,r)=>t+r[8],0),dpp:A.reduce((t,r)=>t+r[11],0),dpp2:A.reduce((t,r)=>t+(r[14]==null?r[11]:r[14]),0),dppLap:A.some(r=>r[9]!=null)?A.reduce((t,r)=>t+(r[9]||0),0):null,
+      cs:C.reduce((t,r)=>t+r[14],0),nAR:A.length,nCS:C.length,inv:new Set(C.map(r=>r[6]||r[7]).filter(Boolean)).size};
+  };
+  const push=(lvl,key,idxA,idxC,forceSt,ket)=>{
+    const a=agg(idxA,idxC);const A=idxA.map(i=>ar[i]),C=idxC.map(i=>cs[i]);
+    const kat=(A[0]&&A[0][0])||(C[0]&&C[0][0])||'';
+    const nama=(A[0]&&A[0][4])||(C[0]&&C[0][11])||'';
+    let k=ket||'';
+    // laporan tulis PPN 0 tapi CS tetap pakai bruto/(1+PPN): pakai yang lebih dekat ke CS
+    if(idxC.length&&Math.abs(a.dpp2-a.dpp)>=1&&Math.abs(a.dpp2-a.cs)<Math.abs(a.dpp-a.cs)){a.dpp=a.dpp2;a.dppLap=null;k='PPN di laporan 0, tapi CS mencatat DPP = bruto/(1+PPN)';}
+    if(idxC.length&&!forceSt&&Math.abs(a.bruto-a.cs)<1&&Math.abs(a.dpp-a.cs)>=1){a.dpp=a.bruto;a.dppLap=null;k='Tanpa PPN: CS = bruto (mis. kawasan berikat)';}
+    const sel=a.dpp-a.cs;let st=forceSt;
+    if(!st){
+      if(!idxC.length){st='TIDAK ADA DI CS';k='Ada di laporan AR, tidak ada di jurnal CS';}
+      else if(!idxA.length){st='TIDAK ADA DI LAPORAN';k='Ada di jurnal CS, tidak ada di laporan AR';}
+      else if(Math.abs(sel)<1){st='CLEAR';}
+      else if(a.dppLap!=null&&Math.abs(a.dppLap-a.cs)<1){st='CLEAR';k='Cocok dengan sum_dpp di laporan';}
+      else if(Math.abs(sel)<=tol){st='PEMBULATAN';k=k||'Selisih pembulatan';}
+            else{st='SELISIH';k='Nominal berbeda';}
+      if((st==='TIDAK ADA DI CS'||st==='TIDAK ADA DI LAPORAN')&&Math.abs(sel)<=tol&&Math.abs(sel)>=0&&(Math.abs(a.dpp)<1&&Math.abs(a.cs)<1)){st='CLEAR';k='Nilai 0';}
+    }
+    idxA.forEach(i=>{arUsed[i]=true;arStatus[i]=st+' ('+lvl+')';});idxC.forEach(i=>{csUsed[i]=true;csStatus[i]=st+' ('+lvl+')';});
+    const tg=(A[0]&&A[0][3])||(C[0]&&C[0][3])||'';
+    out.push({kat,lvl,key,nama,tgl:tg,nAR:a.nAR,nCS:a.nCS,inv:a.inv,bruto:a.bruto,dpp:a.dpp,cs:a.cs,sel:st==='PENJUALAN AKTIVA'||st==='CEK JURNAL'?0:sel,st,ket:k});
+  };
+  const group=(idx,keyf)=>{const m=new Map();idx.forEach(i=>{const k=keyf(i);if(!k)return;if(!m.has(k))m.set(k,[]);m.get(k).push(i);});return m;};
+  const sisaA=()=>ar.map((_,i)=>i).filter(i=>!arUsed[i]);
+  const csOm=()=>cs.map((_,i)=>i).filter(i=>!csUsed[i]&&cs[i][15]==='OMSET');
+  // a. penjualan aktiva (aset tetap): cocokkan lewat SJ / kontra bon
+  const akt=cs.map((_,i)=>i).filter(i=>cs[i][15]==='AKTIVA');
+  if(akt.length){
+    const bySJ=group(akt,i=>cs[i][8]),byKB=group(akt,i=>cs[i][7]);
+    const gA=new Map();
+    sisaA().forEach(i=>{const k=(ar[i][2]&&bySJ.has(ar[i][2])&&'SJ '+ar[i][2])||(ar[i][13]&&byKB.has(ar[i][13])&&'KB '+ar[i][13]);if(k){if(!gA.has(k))gA.set(k,[]);gA.get(k).push(i);}});
+    for(const [k,ia] of gA){const ic=k.startsWith('SJ ')?bySJ.get(k.slice(3)):byKB.get(k.slice(3));
+      const laba=ic.filter(i=>cs[i][1]==='840001').reduce((t,i)=>t+cs[i][14],0);
+      ic.forEach(i=>{csUsed[i]=true;});
+      push(k.startsWith('SJ ')?'SJ':'Kontra Bon',k.slice(3),ia,[],'PENJUALAN AKTIVA',`Penjualan aset tetap, di CS dijurnal ke aktiva & laba (rugi) penjualan aktiva${laba?' Rp '+laba.toLocaleString('id-ID',{maximumFractionDigits:2}):''}. Tidak dihitung sebagai omset`);
+    }
+  }
+  // a2. baris akun penjualan yang tidak wajar (GS / debit / bukan RE): ditandai CEK JURNAL, tidak dihitung omset
+  cs.forEach((r,i)=>{if(r[15]!=='CEK'&&r[15]!=='GS')return;
+    const retur=r[12]>0||/^GS\s/i.test(r[5]);
+    push('Jurnal',r[5],[],[i],'CEK JURNAL',(retur?`Debit Rp ${r[12].toLocaleString('id-ID',{maximumFractionDigits:2})} di akun penjualan ${r[1]||''}`:`Dokumen bukan faktur (RE) di akun penjualan ${r[1]||''}`)+` (${r[5]}, ${r[9]||'-'}). Kemungkinan retur penjualan salah jurnal, seharusnya ke akun retur penjualan. Tidak dihitung di omset`);});
+  // b. per No Invoice (RE xxxxxxxxx)
+  {const gA=group(sisaA(),i=>ar[i][12]),gC=group(csOm(),i=>cs[i][6]);
+   for(const [k,ia] of gA)if(gC.has(k)&&samaNama(ar[ia[0]][4],cs[gC.get(k)[0]][11]))push('Invoice',k,ia,gC.get(k));}
+  // c. per Kontra Bon (SA/INV/...) lalu per SJ
+  {const gA=group(sisaA(),i=>ar[i][13]),gC=group(csOm(),i=>cs[i][7]);
+   for(const [k,ia] of gA)if(gC.has(k))push('Kontra Bon',k,ia,gC.get(k));}
+  {const gA=group(sisaA(),i=>ar[i][2]),gC=group(csOm(),i=>cs[i][8]);
+   for(const [k,ia] of gA)if(gC.has(k))push('SJ',k,ia,gC.get(k));}
+  // d. sisanya per kategori + customer
+  {const gA=group(sisaA(),i=>ar[i][0]+'|'+normNama(ar[i][4])),gC=group(csOm(),i=>cs[i][0]+'|'+normNama(cs[i][11]));
+   const keys=[...new Set([...gA.keys(),...gC.keys()])];
+   keys.forEach(k=>push('Customer',k.split('|')[0]+' · '+(((gA.get(k)||[])[0]!=null?ar[gA.get(k)[0]][4]:cs[gC.get(k)[0]][11])),gA.get(k)||[],gC.get(k)||[]));}
+  // ringkasan per customer (gaya pivot): semua level digabung per kategori+customer
+  const per=new Map();
+  out.forEach(x=>{const k=x.kat+'|'+normNama(x.nama);if(!per.has(k))per.set(k,{kat:x.kat,nama:x.nama,bruto:0,dpp:0,cs:0,akt:0,gs:0,ket:new Set()});const o=per.get(k);
+    o.bruto+=x.bruto;if(x.st==='PENJUALAN AKTIVA')o.akt+=x.bruto;else if(x.st==='CEK JURNAL')o.gs+=x.cs;else{o.dpp+=x.dpp;o.cs+=x.cs;}if(x.ket&&x.ket!=='Selisih pembulatan')o.ket.add(x.ket);});
+  const cust=[...per.values()].map(o=>{const sel=o.dpp-o.cs;return {...o,ket:[...o.ket].join('; '),sel,st:Math.abs(sel)<1?'CLEAR':Math.abs(sel)<=tol?'PEMBULATAN':'SELISIH'};})
+    .sort((a,b)=>a.kat.localeCompare(b.kat)||a.nama.localeCompare(b.nama));
+  // ringkasan per kategori
+  const katM=new Map();
+  cust.forEach(o=>{if(!katM.has(o.kat))katM.set(o.kat,{kat:o.kat,bruto:0,dpp:0,cs:0,akt:0,gs:0});const k=katM.get(o.kat);k.bruto+=o.bruto;k.dpp+=o.dpp;k.cs+=o.cs;k.akt+=o.akt;k.gs+=o.gs;});
+  const kat=[...katM.values()].map(o=>({...o,sel:o.dpp-o.cs}));
+  const urut=s=>ST.indexOf(s);
+  out.sort((a,b)=>a.kat.localeCompare(b.kat)||urut(a.st)-urut(b.st)||Math.abs(b.sel)-Math.abs(a.sel));
+  return {rows:out,cust,kat,csStatus,arStatus};
+}
+G.OMSET={samaNama,S,num,parseCS,csGabung,parseAR,rekon,CS_HEAD,AR_HEAD,ST,OK,normNama,katDari};
+})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+<script>
+{
+const O=window.OMSET;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=v=>typeof v==='number'?v.toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2}):esc(v);
+const ACC='#,##0.00';
+function readWb(f){return new Promise(res=>{const rd=new FileReader();rd.onload=e=>{try{res(XLSX.read(new Uint8Array(e.target.result),{type:'array'}));}catch(err){res({err:err.message});}};rd.onerror=()=>res({err:'gagal dibaca'});rd.readAsArrayBuffer(f);});}
+const aoaOf=ws=>XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:true});
+function dropz(dz,inp,fn){const d=$(dz),i=$(inp);
+  d.onclick=()=>i.click();d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();i.click();}};
+  d.ondragover=e=>{e.preventDefault();d.classList.add('on');};d.ondragleave=()=>d.classList.remove('on');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('on');if(e.dataTransfer.files.length)fn([...e.dataTransfer.files]);};
+  i.onchange=e=>{if(e.target.files.length)fn([...e.target.files]);e.target.value='';};}
+// baca file CS: semua sheet yang berformat jurnal CS
+async function readCS(f){
+  const wb=await readWb(f);if(wb.err)return {name:f.name,size:f.size,sheets:[],err:'gagal dibaca: '+wb.err};
+  const sheets=[];
+  for(const n of wb.SheetNames){const p=O.parseCS(aoaOf(wb.Sheets[n]),n,f.name);if(p.rows.length)sheets.push({sheet:n,file:f.name,kat:O.katDari(n),ws:wb.Sheets[n],...p});}
+  return {name:f.name,size:f.size,sheets,err:sheets.length?'':'tidak ada baris faktur penjualan (Type DF) format jurnal CS'};
+}
+function gabungCS(files){const all=[];files.forEach(f=>f.sheets.forEach(s=>all.push(s)));return O.csGabung(all);}
+function csSheet(rows,status){
+  const H=O.CS_HEAD.concat(status?['STATUS']:[]);
+  const ws=XLSX.utils.aoa_to_sheet([H,...rows.map((r,i)=>status?[...r,status[i]]:r)]);
+  rows.forEach((r,i)=>{const R=i+2;
+    ws['B'+R]={t:'s',v:String(r[1]??'')};
+    if(r[6]&&/^RE/i.test(r[5]))ws['G'+R]={t:'s',v:r[6],f:`RIGHT(F${R},9)`};
+    ['M','N'].forEach(c=>{if(ws[c+R])ws[c+R].z=ACC;});
+    ws['O'+R]={t:'n',v:r[14],f:`N${R}-M${R}`,z:ACC};});
+  ws['!cols']=[11,10,9,11,5,22,11,18,11,24,10,32,15,15,16,8,14,22].map(w=>({wch:w}));
+  ws['!autofilter']={ref:`A1:${status?'R':'Q'}${rows.length+1}`};
+  return ws;
+}
+
+// ===== TAB 1 =====
+let jFiles=[],jRes={rows:[],info:[]};
+window.APP_J=()=>jRes.rows;
+async function jAdd(list){$('msg').textContent='Membaca '+list.length+' file...';const skip=[];
+  for(const f of list){if(jFiles.some(x=>x.name===f.name&&x.size===f.size)){skip.push(f.name);continue;}jFiles.push(await readCS(f));}
+  $('msg').textContent=skip.length?'Dilewati (sudah ada): '+skip.join(', '):'';jRender();}
+function jRender(){
+  jRes=gabungCS(jFiles);
+  $('flist').innerHTML=jFiles.map((f,i)=>`<div class="fl ${f.err?'err':''}"><span class="nm">${esc(f.name)}</span><span class="in">${f.err?esc(f.err):jRes.info.filter(x=>x.file===f.name).map(x=>x.dup?`sheet "${esc(x.sheet)}": salinan sheet lain, dilewati`:`sheet "${esc(x.sheet)}": ${x.n} baris ${esc(x.kat)}${x.buang?` (${x.buang} baris non-DF dibuang)`:''}`).join(' · ')}</span><button data-i="${i}">Hapus</button></div>`).join('');
+  $('ctrl').hidden=!jFiles.length;const rows=jRes.rows;$('dl').disabled=!rows.length;
+  const per={};rows.forEach(r=>{const k=r[0]+(r[15]==='AKTIVA'?' (aktiva)':r[15]==='CEK'?' (cek jurnal)':'');per[k]=per[k]||{n:0,v:0};per[k].n++;per[k].v+=r[14];});
+  const noAk=rows.filter(r=>!r[1]).length;
+  $('stats').innerHTML=rows.length?`<div class="stat"><div class="n">${rows.length}</div><div class="l">baris faktur</div></div>`+Object.entries(per).sort().map(([k,o])=>`<div class="stat"><div class="n">${(o.v/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">${esc(k)} · ${o.n} baris</div></div>`).join('')+(noAk?`<div class="stat"><div class="n">${noAk}</div><div class="l">tanpa kode akun (judul akun tidak ada di sheet)</div></div>`:''):'';
+  const show=rows.slice(0,50),NUM=[12,13,14];
+  $('prev').innerHTML=rows.length?`<table><thead><tr>${O.CS_HEAD.map((h,j)=>`<th class="${[0,1,6,7,8].includes(j)?'new':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${show.map(r=>`<tr>${r.map((v,j)=>`<td class="${(NUM.includes(j)?'num ':'')+([0,1,6,7,8].includes(j)?'new':'')}">${NUM.includes(j)?rp(v):esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'';
+  $('pnote').textContent=rows.length>50?`Preview 50 dari ${rows.length} baris. Semua baris ada di file hasil.`:'';
+  if(location.hash==='#rekon')rRun();
+}
+function jDownload(){
+  const out=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(out,gayaWs(csSheet(jRes.rows),0),'used');
+  const used=new Set(['used']);
+  jFiles.forEach(f=>f.sheets.forEach(s=>{if(jRes.info.find(x=>x.file===f.name&&x.sheet===s.sheet&&x.dup))return;
+    let base=('ori '+s.sheet).replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31),nm=base,k=2;while(used.has(nm.toLowerCase()))nm=base.slice(0,28)+' '+k++;used.add(nm.toLowerCase());
+    XLSX.utils.book_append_sheet(out,gayaWs(s.ws,-1),nm);}));
+  const ok=jFiles.filter(f=>f.sheets.length);
+  XLSX.writeFile(out,(ok.length===1?ok[0].name.replace(/\.[^.]+$/,''):'JURNAL_CS_PENJUALAN')+'_FIT.xlsx');
+}
+dropz('drop','file',jAdd);
+$('flist').onclick=e=>{const b=e.target.closest('button[data-i]');if(b){jFiles.splice(+b.dataset.i,1);$('msg').textContent='';jRender();}};
+$('clr').onclick=()=>{jFiles=[];$('msg').textContent='';jRender();};
+$('dl').onclick=jDownload;
+
+// ===== TAB 2 =====
+let cFiles=[],aFiles=[],R=null,CS=[],AR=[];
+async function cAdd(list){$('r-msg').textContent='Membaca...';for(const f of list){if(cFiles.some(x=>x.name===f.name&&x.size===f.size))continue;cFiles.push(await readCS(f));}$('r-msg').textContent='';rRun();}
+async function aAdd(list){$('r-msg').textContent='Membaca...';
+  for(const f of list){if(aFiles.some(x=>x.name===f.name&&x.size===f.size))continue;
+    const wb=await readWb(f);if(wb.err){aFiles.push({name:f.name,size:f.size,err:'gagal dibaca'});continue;}
+    const sh=[];for(const n of wb.SheetNames){const a=aoaOf(wb.Sheets[n]);if(O.parseAR(a,n,f.name))sh.push({n,a});}
+    aFiles.push({name:f.name,size:f.size,sh,err:sh.length?'':'bukan laporan penjualan AR (kolom no_sj & brutoprice tidak ada)'});}
+  $('r-msg').textContent='';rRun();}
+const mini=(arr,kind)=>arr.map((f,i)=>`<div class="${f.err?'er':''}"><span>${esc(f.name)}${f.err?' · '+esc(f.err):''}${f.info?' · '+esc(f.info):''}</span><button data-k="${kind}" data-i="${i}">Hapus</button></div>`).join('');
+function rRun(){
+  const ppn=(+$('r-ppn').value||0)/100,tol=+$('r-tol').value||0;
+  // CS: file di tab 2, kalau kosong pakai hasil tab 1
+  const cr=gabungCS(cFiles);
+  CS=cFiles.length?cr.rows:jRes.rows;
+  cFiles.forEach(f=>{if(!f.err)f.info=cr.info.filter(x=>x.file===f.name&&!x.dup).map(x=>`${x.n} baris ${x.kat}`).join(', ');});
+  AR=[];const kat={};
+  aFiles.forEach(f=>{if(f.err)return;let n=0,ks=[];f.sh.forEach(s=>{const p=O.parseAR(s.a,s.n,f.name,ppn);AR.push(...p.rows);n+=p.rows.length;ks.push(p.kat);(kat[p.kat]=kat[p.kat]||[]).push(f.name);});f.info=`${n} baris ${[...new Set(ks)].join(', ')}`;});
+  $('r-list-cs').innerHTML=cFiles.length?mini(cFiles,'c'):(jRes.rows.length?`<div><span>Pakai hasil tab 1: ${jRes.rows.length} baris</span></div>`:'');
+  $('r-list-ar').innerHTML=mini(aFiles,'a');
+  const dob=Object.entries(kat).filter(([k,v])=>new Set(v).size>1);
+  if(!CS.length||!AR.length){R=null;$('r-dl').disabled=true;$('r-stats').innerHTML=$('r-out').innerHTML='';$('r-msg').textContent=!CS.length&&!AR.length?'':!CS.length?'Jurnal CS belum ada (upload di sini atau di tab 1).':'Laporan omset AR belum diupload.';return;}
+  $('r-msg').textContent=dob.length?'Perhatian: kategori '+dob.map(([k,v])=>`${k} ada di ${new Set(v).size} file (${[...new Set(v)].join(', ')})`).join('; ')+'. Kemungkinan laporan ter-upload dobel.':'';
+  R=O.rekon(CS,AR,{tol});
+  const c={};O.ST.forEach(s=>c[s]=0);R.rows.forEach(x=>c[x.st]++);
+  const tot=R.kat.reduce((t,o)=>({dpp:t.dpp+o.dpp,cs:t.cs+o.cs}),{dpp:0,cs:0});
+  $('r-stats').innerHTML=`<div class="stat"><div class="n">${(tot.dpp/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">DPP laporan AR</div></div><div class="stat"><div class="n">${(tot.cs/1e9).toLocaleString('id-ID',{maximumFractionDigits:3})} M</div><div class="l">Jurnal CS</div></div><div class="stat"><div class="n" style="${Math.abs(tot.dpp-tot.cs)>tol?'color:var(--red)':''}">${rp(tot.dpp-tot.cs)}</div><div class="l">Selisih total</div></div>`+
+    O.ST.map(s=>`<div class="stat"><div class="n" style="${O.OK.has(s)||!c[s]?'':'color:var(--red)'}">${c[s]}</div><div class="l">${s}</div></div>`).join('');
+  const all=$('r-filter').value==='ALL';
+  const katNote=o=>Math.abs(o.sel)<1?'Clear':Math.abs(o.sel)<=tol?'Clear (selisih pembulatan)':'Ada selisih, cek detail';
+  let h=`<h2>Ringkasan per kategori</h2><div class="scroll"><table><thead><tr><th>Laporan Penjualan</th><th>Bruto laporan</th><th>Value DPP</th><th>Value CS</th><th>Diff</th><th>Notes</th></tr></thead><tbody>${
+    R.kat.map(o=>`<tr><td>${esc(o.kat)}</td><td class="num">${rp(o.bruto)}</td><td class="num">${rp(o.dpp)}</td><td class="num">${rp(o.cs)}</td><td class="num ${Math.abs(o.sel)>tol?'red':''}">${rp(o.sel)}</td><td>${esc(katNote(o))}${o.akt?` · penjualan aktiva Rp ${rp(o.akt)} tidak dihitung`:''}${o.gs?` · <b style="color:var(--red)">salah jurnal? Rp ${rp(o.gs)} di akun penjualan, tidak dihitung (cek detail)</b>`:''}</td></tr>`).join('')}
+    <tr><th>TOTAL</th><th class="num">${rp(R.kat.reduce((t,o)=>t+o.bruto,0))}</th><th class="num">${rp(tot.dpp)}</th><th class="num">${rp(tot.cs)}</th><th class="num">${rp(tot.dpp-tot.cs)}</th><th>${esc(katNote({sel:tot.dpp-tot.cs}))}</th></tr></tbody></table></div>`;
+  const cu=all?R.cust:R.cust.filter(o=>o.st==='SELISIH');
+  h+=`<h2>Per customer</h2>`+(cu.length?`<div class="scroll"><table><thead><tr><th>Kategori</th><th>Nama_Konsumen</th><th>Sum of brutoprice</th><th>DPP</th><th>CS</th><th>Selisih</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${cu.slice(0,300).map(o=>`<tr><td>${esc(o.kat)}</td><td>${esc(o.nama)}</td><td class="num">${rp(o.bruto)}</td><td class="num">${rp(o.dpp)}</td><td class="num">${rp(o.cs)}</td><td class="num ${o.st==='SELISIH'?'red':''}">${rp(o.sel)}</td><td>${o.st}</td><td>${esc(o.ket)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Semua customer CLEAR / pembulatan.</p>');
+  const dt=all?R.rows:R.rows.filter(x=>!O.OK.has(x.st));
+  h+=`<h2>Detail pencocokan</h2>`+(dt.length?`<div class="scroll"><table><thead><tr><th>Kategori</th><th>Dicocokkan via</th><th>Kunci</th><th>Customer</th><th>Baris AR</th><th>Baris CS</th><th>DPP laporan</th><th>CS</th><th>Selisih</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>${dt.slice(0,300).map(x=>`<tr><td>${esc(x.kat)}</td><td>${esc(x.lvl)}</td><td>${esc(x.key)}</td><td>${esc(x.nama)}</td><td class="num">${x.nAR}</td><td class="num">${x.nCS}</td><td class="num">${rp(x.dpp)}</td><td class="num">${rp(x.cs)}</td><td class="num ${O.OK.has(x.st)?'':'red'}">${rp(x.sel)}</td><td>${esc(x.st)}</td><td>${esc(x.ket)}</td></tr>`).join('')}</tbody></table></div>`+(dt.length>300?`<p class="note">Tampil 300 dari ${dt.length} baris. Semua ada di file hasil.</p>`:''):'<p class="note">Tidak ada yang perlu dicek.</p>');
+  $('r-out').innerHTML=h;$('r-dl').disabled=false;
+}
+function rDownload(){
+  if(!R)return;const tol=+$('r-tol').value||0;const out=XLSX.utils.book_new();
+  // RINGKASAN (gaya laporan pengecekan omset)
+  const per=(AR.find(r=>r[3])||[])[3]||'';
+  const sm=[[`Pengecekan Omset SA ${per?'periode '+String(per).slice(0,7):''}`],[],['Laporan Penjualan','Bruto laporan','Value DPP','Value CS','Diff','Notes','Penjualan aktiva (tidak dihitung)','Cek jurnal / retur di akun penjualan (tidak dihitung)']];
+  R.kat.forEach(o=>sm.push([o.kat,o.bruto,o.dpp,o.cs,o.sel,Math.abs(o.sel)<1?'Clear':Math.abs(o.sel)<=tol?'Clear - selisih pembulatan':'Ada selisih',o.akt||null,o.gs||null]));
+  const n=R.kat.length;sm.push([]);sm.push(['TOTAL',0,0,0,0,'',0,0]);
+  const w0=XLSX.utils.aoa_to_sheet(sm);
+  R.kat.forEach((o,i)=>{const r=i+4;['B','C','D','G','H'].forEach(c=>{if(w0[c+r])w0[c+r].z=ACC;});w0['E'+r]={t:'n',v:o.sel,f:`C${r}-D${r}`,z:ACC};});
+  const T=n+5;['B','C','D','E','G','H'].forEach(c=>{w0[c+T]={t:'n',v:0,f:`SUM(${c}4:${c}${n+3})`,z:ACC};});
+  w0['!cols']=[22,20,20,20,16,26,18,18].map(w=>({wch:w}));
+  w0['!rows']=[];XLSX.utils.book_append_sheet(out,gayaWs(w0,2),'RINGKASAN');
+  // PER CUSTOMER
+  const H1=['Kategori','Nama_Konsumen','Sum of brutoprice','DPP','CS','Selisih','Status','Keterangan'];
+  const w1=XLSX.utils.aoa_to_sheet([H1,...R.cust.map(o=>[o.kat,o.nama,o.bruto,o.dpp,o.cs,o.sel,o.st,o.ket])]);
+  R.cust.forEach((o,i)=>{const r=i+2;['C','D','E'].forEach(c=>w1[c+r].z=ACC);w1['F'+r]={t:'n',v:o.sel,f:`D${r}-E${r}`,z:ACC};});
+  w1['!cols']=[11,36,18,18,18,14,12,50].map(w=>({wch:w}));w1['!autofilter']={ref:`A1:H${R.cust.length+1}`};
+  XLSX.utils.book_append_sheet(out,gayaWs(w1,0),'PER CUSTOMER');
+  // DETAIL
+  const H2=['Kategori','Dicocokkan via','Kunci','Customer','Tanggal','Baris AR','Baris CS','Bruto laporan','DPP laporan','CS','Selisih','Status','Keterangan','Check','Update'];
+  const w2=XLSX.utils.aoa_to_sheet([H2,...R.rows.map(x=>[x.kat,x.lvl,x.key,x.nama,x.tgl,x.nAR,x.nCS,x.bruto,x.dpp,x.cs,x.sel,x.st,x.ket,'',''])]);
+  R.rows.forEach((x,i)=>{const r=i+2;['H','I','J','K'].forEach(c=>w2[c+r].z=ACC);if(x.st!=='PENJUALAN AKTIVA')w2['K'+r]={t:'n',v:x.sel,f:`I${r}-J${r}`,z:ACC};});
+  w2['!cols']=[11,13,22,32,11,8,8,16,16,16,14,20,48,10,12].map(w=>({wch:w}));w2['!autofilter']={ref:`A1:O${R.rows.length+1}`};
+  XLSX.utils.book_append_sheet(out,gayaWs(w2,0),'DETAIL');
+  XLSX.utils.book_append_sheet(out,gayaWs(csSheet(CS,R.csStatus),0),'CS');
+  // LAPORAN AR
+  const H3=O.AR_HEAD.concat(['STATUS']);
+  const w3=XLSX.utils.aoa_to_sheet([H3,...AR.map((r,i)=>[...r,R.arStatus[i]])]);
+  AR.forEach((r,i)=>{[7,8,9,10,11,14].forEach(c=>{const ad=XLSX.utils.encode_cell({r:i+1,c});if(w3[ad]&&w3[ad].t==='n')w3[ad].z=ACC;});});
+  w3['!cols']=[11,30,11,11,32,14,40,10,16,16,14,16,11,20,16,22].map(w=>({wch:w}));w3['!autofilter']={ref:`A1:P${AR.length+1}`};
+  XLSX.utils.book_append_sheet(out,gayaWs(w3,0),'LAPORAN AR');
+  XLSX.writeFile(out,`REKON_OMSET_${String(per).slice(0,7)||'CS'}.xlsx`);
+}
+dropz('rc-drop','rc-file',cAdd);dropz('ra-drop','ra-file',aAdd);
+document.querySelector('#sec-rekon .ups').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;(b.dataset.k==='c'?cFiles:aFiles).splice(+b.dataset.i,1);rRun();};
+$('r-clr').onclick=()=>{cFiles=[];aFiles=[];rRun();};
+['r-tol','r-ppn'].forEach(id=>$(id).oninput=rRun);$('r-filter').onchange=rRun;$('r-dl').onclick=rDownload;
+
+// ===== tab =====
+function tab(){const t=location.hash==='#rekon'?'rekon':'jurnal';
+  ['jurnal','rekon'].forEach(x=>{$('sec-'+x).hidden=x!==t;$('t-'+x).classList.toggle('on',x===t);});
+  if(t==='rekon')rRun();}
+window.addEventListener('hashchange',tab);tab();
+}
+</script>
+</body>
+</html>
