@@ -103,12 +103,14 @@ td.red{color:var(--red);font-weight:600}
 <section id="sec-breakdown" hidden>
 <header>
 <h1>Sales Breakdown</h1>
-<p class="sub">Memakai nominal <b>jurnal CS</b> (yang dipakai di tab Rekonsiliasi, atau hasil tab 1 kalau di sana kosong). <b>Kategori 1</b> dari nomor akun: 411001 Kain Grey, 411004 Kain Matang, 411007 / 411018 Lainnya, 411008 / 411011 / 411013 / 411016 Benang. Akun selain 4xxxxx (mis. persediaan sparepart) tidak masuk. <b>Kategori 2</b>: PENJUALAN - AFILIASI kalau nama customer mengandung salah satu nama afiliasi di bawah (PT. / tanpa PT, huruf besar kecil, akhiran seperti "- Anlok" tetap terbaca), selain itu PENJUALAN. Baris CEK JURNAL (debit / GS di akun penjualan) dimasukkan ke <b>Retur Penjualan</b>, kecuali dokumen yang sama sudah ada di akun retur: baris di akun penjualan dikeluarkan (salah jurnal yang sudah dipindah) dan dihitung sekali di akun retur.</p>
+<p class="sub">Bisa jalan sendiri: upload <b>jurnal CS</b> penjualan (atau file CEK OMSET yang berisi sheet JU CS) di kotak 1. Kalau kotak 1 kosong, dipakai jurnal yang sudah dimasukkan di tab Rekonsiliasi / tab 1. Nominal yang dipakai nominal CS. <b>Kategori 1</b> dari nomor akun: 411001 Kain Grey, 411004 Kain Matang, 411007 / 411018 Lainnya, 411008 / 411011 / 411013 / 411016 Benang. Akun selain 4xxxxx (mis. persediaan sparepart) tidak masuk. <b>Kategori 2</b>: PENJUALAN - AFILIASI kalau nama customer mengandung salah satu nama afiliasi di bawah (PT. / tanpa PT, huruf besar kecil, akhiran seperti "- Anlok" tetap terbaca), selain itu PENJUALAN. Baris CEK JURNAL (debit / GS di akun penjualan) dimasukkan ke <b>Retur Penjualan</b>, kecuali dokumen yang sama sudah ada di akun retur: baris di akun penjualan dikeluarkan (salah jurnal yang sudah dipindah) dan dihitung sekali di akun retur.</p>
 </header>
 <div class="ups">
+  <div><div class="upl">1 · Jurnal CS penjualan <b>(wajib)</b></div><div id="bc-drop" class="dropz sm" tabindex="0" role="button"><b>Drop jurnal CS / file CEK OMSET</b><span>Mis. "2611 CEK OMSET.xlsx" (sheet JU CS dibaca otomatis). Kosong = pakai jurnal di tab Rekonsiliasi / tab 1</span></div><div id="bc-list" class="mini"></div></div>
+  <div><div class="upl">2 · Retur &amp; potongan penjualan <span class="mute">(opsional)</span></div><div id="br-drop" class="dropz sm" tabindex="0" role="button"><b>Drop jurnal CS retur / potongan</b><span>Akun 421xxx = retur, 422xxx = potongan / biaya penjualan</span></div><div id="b-list" class="mini"></div></div>
   <div><div class="upl">Daftar afiliasi <span class="mute">(satu nama per baris)</span></div><textarea id="b-afil" rows="5" style="width:100%;font:15px Archivo;padding:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)"></textarea></div>
-  <div><div class="upl">Retur &amp; potongan penjualan <span class="mute">(opsional, menyusul)</span></div><div id="br-drop" class="dropz sm" tabindex="0" role="button"><b>Drop jurnal CS retur / potongan</b><span>Akun 421xxx = retur, 422xxx = potongan / biaya penjualan</span></div><div id="b-list" class="mini"></div></div>
 </div>
+<input type="file" id="bc-file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
 <input type="file" id="br-file" accept=".xlsx,.xls,.xlsm,.xlsb" multiple hidden>
 <div class="row"><button class="go" id="b-dl" disabled>Download sales breakdown (.xlsx)</button></div>
 <div id="b-msg" class="msg"></div>
@@ -529,15 +531,18 @@ $('r-clr').onclick=()=>{cFiles=[];aFiles=[];rRun();};
 
 
 // ===== TAB 3: Sales breakdown =====
-let bFiles=[],B=null;
+let bFiles=[],bcFiles=[],B=null;
 $('b-afil').value=O.SB_AFIL_DEF.join('\n');
 async function bAdd(list){for(const f of list){if(bFiles.some(x=>x.name===f.name&&x.size===f.size))continue;bFiles.push(await readCS(f));}bRun();}
-const bCS=()=>cFiles.length?gabungCS(cFiles).rows:jRes.rows;
+async function bcAdd(list){for(const f of list){if(bcFiles.some(x=>x.name===f.name&&x.size===f.size))continue;bcFiles.push(await readCS(f));}bRun();}
+const bCS=()=>bcFiles.length?gabungCS(bcFiles).rows:cFiles.length?gabungCS(cFiles).rows:jRes.rows;
 function bRun(){
   const cs=bCS();const ex=gabungCS(bFiles).rows;
   bFiles.forEach(f=>{f.info=f.err?'':`${gabungCS([f]).rows.length} baris`;});
   $('b-list').innerHTML=mini(bFiles,'b');
-  if(!cs.length){B=null;$('b-dl').disabled=true;$('b-stats').innerHTML=$('b-out').innerHTML='';$('b-msg').textContent='Jurnal CS belum ada. Upload di tab 1 atau tab Rekonsiliasi.';return;}
+  bcFiles.forEach(f=>{f.info=f.err?'':`${gabungCS([f]).rows.length} baris`;});
+  $('bc-list').innerHTML=bcFiles.length?mini(bcFiles,'bc'):(cFiles.length||jRes.rows.length?`<div><span>Pakai jurnal dari ${cFiles.length?'tab Rekonsiliasi':'tab 1'}</span></div>`:'');
+  if(!cs.filter(r=>/^4/.test(S(r[1]))&&!/^42/.test(S(r[1]))||r[0]==='BENANG').length){B=null;$('b-dl').disabled=true;$('b-stats').innerHTML=$('b-out').innerHTML='';$('b-msg').textContent=cs.length?'Jurnal yang terbaca belum berisi akun penjualan (4110xx). Upload jurnal CS penjualan / file CEK OMSET di kotak 1; file retur & potongan masuk kotak 2.':'Upload jurnal CS penjualan atau file CEK OMSET di kotak 1.';return;}
   const af=$('b-afil').value.split('\n').map(x=>x.trim()).filter(Boolean);
   B=O.salesBreakdown(cs.concat(ex),{afiliasi:af});
   const noAk=cs.filter(r=>r[15]==='OMSET'&&!r[1]&&r[0]!=='BENANG').length;
@@ -577,7 +582,8 @@ function bDownload(){
   XLSX.writeFile(out,`SALES_BREAKDOWN_${per}.xlsx`);
 }
 dropz('br-drop','br-file',bAdd);
-document.querySelector('#sec-breakdown .ups').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;bFiles.splice(+b.dataset.i,1);bRun();};
+dropz('bc-drop','bc-file',bcAdd);
+document.querySelector('#sec-breakdown .ups').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;(b.dataset.k==='bc'?bcFiles:bFiles).splice(+b.dataset.i,1);bRun();};
 $('b-afil').oninput=bRun;$('b-dl').onclick=bDownload;
 
 // ===== tab =====
